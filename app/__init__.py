@@ -1,8 +1,8 @@
 import os
 from flask import Flask, render_template, request, session, redirect
-from flask_cors import CORS
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import LoginManager
 from .seeds import seed_commands
 from .config import Config
@@ -38,19 +38,20 @@ db.init_app(app)
 Migrate(app, db)
 
 # Application Security
-CORS(app)
 CSRFProtect(app)
 
+# Behind CloudFront + nginx: both append to X-Forwarded-For (hence x_for=2);
+# nginx sets X-Forwarded-Proto and X-Forwarded-Host once each.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=2, x_proto=1, x_host=1)
 
-# Since we are deploying with Docker and Flask,
-# we won't be using a buildpack when we deploy to Heroku.
-# Therefore, we need to make sure that in production any
-# request made over http is redirected to https.
-# Well.........
+
+# In production, redirect any plain-http request to https. ProxyFix has
+# already resolved the real scheme from X-Forwarded-Proto, so
+# request.is_secure is the single source of truth.
 @app.before_request
 def https_redirect():
     if os.environ.get('FLASK_ENV') == 'production':
-        if request.headers.get('X-Forwarded-Proto') == 'http':
+        if not request.is_secure:
             url = request.url.replace('http://', 'https://', 1)
             code = 301
             return redirect(url, code=code)
