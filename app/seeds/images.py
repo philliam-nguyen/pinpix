@@ -195,7 +195,7 @@ def seed_images():
 # it will reset the primary keys for you as well.
 def undo_images():
     if environment == "production":
-        db.session.execute(f"TRUNCATE table {SCHEMA}.images RESTART IDENTITY CASCADE;")
+        db.session.execute(text(f"TRUNCATE table {SCHEMA}.images RESTART IDENTITY CASCADE;"))
     else:
         db.session.execute(text("DELETE FROM images"))
 

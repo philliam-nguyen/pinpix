@@ -36,7 +36,7 @@ def seed_collections():
 # it will reset the primary keys for you as well.
 def undo_collections():
     if environment == "production":
-        db.session.execute(f"TRUNCATE table {SCHEMA}.collections RESTART IDENTITY CASCADE;")
+        db.session.execute(text(f"TRUNCATE table {SCHEMA}.collections RESTART IDENTITY CASCADE;"))
     else:
         db.session.execute(text("DELETE FROM collections"))
 
@@ -77,7 +77,7 @@ def seed_collection_images():
 
 def undo_collection_images():
     if environment == "production":
-        db.session.execute(f"TRUNCATE table {SCHEMA}.collection_images RESTART IDENTITY CASCADE;")
+        db.session.execute(text(f"TRUNCATE table {SCHEMA}.collection_images RESTART IDENTITY CASCADE;"))
     else:
         db.session.execute(text("DELETE FROM collection_images"))
 
