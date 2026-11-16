@@ -1,4 +1,5 @@
 import { getUserInfo } from "./user"
+import { csrfFetch } from "./csrfFetch"
 
 const GET_IMAGE = `image/getImage`
 const GET_IMAGES = 'image/getImages'
@@ -94,12 +95,9 @@ export const thunkGetCollectionImages = (title) => async (dispatch) => {
 }
 
 export const addNewImage = (image) => async (dispatch) => {
-  const response = await fetch(`/api/images/new`, {
+  // image is FormData; csrfFetch leaves its Content-Type alone
+  const response = await csrfFetch(`/api/images/new`, {
     method: "POST",
-  //   headers: {
-  //     'Accept': 'application/json',
-  //     "Content-Type": "application/json",
-  //   },
     body: image
   });
 
@@ -113,11 +111,8 @@ export const addNewImage = (image) => async (dispatch) => {
 }
 
 export const updateImageInfo = (id, payload) => async (dispatch) => {
-  const response = await fetch(`/api/images/${id}`, {
+  const response = await csrfFetch(`/api/images/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json"
-    },
     body: JSON.stringify(payload)
   });
 
@@ -130,7 +125,7 @@ export const updateImageInfo = (id, payload) => async (dispatch) => {
 }
 
 export const removeImage = (id) => async (dispatch) => {
-  const response = await fetch(`/api/images/${id}`, {
+  const response = await csrfFetch(`/api/images/${id}`, {
     method: "DELETE",
   })
 

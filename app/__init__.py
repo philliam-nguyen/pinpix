@@ -39,6 +39,7 @@ Migrate(app, db)
 
 # Application Security
 CORS(app)
+CSRFProtect(app)
 
 
 # Since we are deploying with Docker and Flask,
