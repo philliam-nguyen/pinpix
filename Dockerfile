@@ -1,24 +1,17 @@
-FROM python:3.9.18-alpine3.18
+FROM python:3.13-alpine
 
-RUN apk add build-base
-
-RUN apk add postgresql-dev gcc python3-dev musl-dev
-
-ARG FLASK_APP
-ARG FLASK_ENV
-ARG DATABASE_URL
-ARG SCHEMA
-ARG SECRET_KEY
+# psycopg2 builds from source and needs libpq headers plus a C toolchain
+RUN apk add --no-cache postgresql-dev gcc musl-dev
 
 WORKDIR /var/www
 
 COPY requirements.txt .
-
-RUN pip install -r requirements.txt
-RUN pip install psycopg2
+RUN pip install --no-cache-dir -r requirements.txt psycopg2
 
 COPY . .
 
-RUN flask db upgrade
-RUN flask seed all
-CMD gunicorn app:app
+# Lets `flask db upgrade` / `flask seed all` run as compose jobs on this image
+ENV FLASK_APP=app
+
+# Bind 0.0.0.0 so the port is reachable from the tailscale sidecar's netns
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "app:app"]
