@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required
-from .utils import CollectionUtils
+from .utils import CollectionUtils, CollectionNotFoundError
 
 collection_routes = Blueprint("collections", __name__)
 
@@ -8,11 +8,14 @@ collection_routes = Blueprint("collections", __name__)
 @collection_routes.route('/boards/<int:id>',  methods=["GET"])
 def get_collection_info(id):
     return jsonify(CollectionUtils.get_collection_details(id))
-0
+
 @collection_routes.route("/boards/<string:title>", methods=["GET"])
 def get_collection_details(title):
     format_title = title.replace('-', ' ')
-    collection_id = CollectionUtils.get_collection_id_from_title(format_title)
+    try:
+        collection_id = CollectionUtils.get_collection_id_from_title(format_title)
+    except CollectionNotFoundError:
+        return jsonify({"message": "Collection not found"}), 404
     return jsonify(CollectionUtils.get_collection_details(collection_id))
 
 @collection_routes.route("/create", methods=["POST"])
@@ -48,7 +51,10 @@ def delete_collection(id):
 @collection_routes.route("/boards/<string:title>/images", methods=["GET"])
 def get_collection_images(title):
     format_title = title.replace('-', ' ')
-    return jsonify(CollectionUtils.get_collection_images(format_title))
+    try:
+        return jsonify(CollectionUtils.get_collection_images(format_title))
+    except CollectionNotFoundError:
+        return jsonify({"message": "Collection not found"}), 404
 
 @collection_routes.route("/boards/<int:id>/images", methods=["POST"])
 @login_required
@@ -77,6 +83,9 @@ def get_user_collections():
 @collection_routes.route("/current/<string:title>", methods=["GET"])
 def get_user_collection_images(title):
     format_title = title.replace('-', ' ')
-    return jsonify(CollectionUtils.get_collection_images(format_title))
+    try:
+        return jsonify(CollectionUtils.get_collection_images(format_title))
+    except CollectionNotFoundError:
+        return jsonify({"message": "Collection not found"}), 404
 
 # TODO Other User Collections

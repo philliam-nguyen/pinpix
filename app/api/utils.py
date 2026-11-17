@@ -7,6 +7,10 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy import insert, delete
 import json
 
+class CollectionNotFoundError(Exception):
+    """Raised when a collection title lookup finds nothing (routes map it to 404)."""
+    pass
+
 class UserUtils:
     """Get the current user's id """
     @staticmethod
@@ -140,7 +144,7 @@ class CollectionUtils:
     def get_collection_id_from_title(title):
         return_collection = Collection.query.filter(Collection.title.ilike(title)).first()
         if return_collection is None:
-            raise Exception("Could not find collection")
+            raise CollectionNotFoundError("Could not find collection")
         return return_collection.id
 
     @staticmethod

@@ -26,7 +26,7 @@ export default function CollectionDetails() {
     }, [dispatch, title])
 
     useEffect(() => {
-        dispatch(getUserInfo(collection.user_id))
+        if (collection.user_id) dispatch(getUserInfo(collection.user_id))
     }, [dispatch, collection.user_id])
 
     useEffect(() => {

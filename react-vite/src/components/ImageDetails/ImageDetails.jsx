@@ -18,7 +18,7 @@ export default function ImageDetails() {
     }, [dispatch, imageId])
 
     useEffect(() => {
-        dispatch(getUserInfo(image.user_id))
+        if (image.user_id) dispatch(getUserInfo(image.user_id))
     }, [dispatch, image.user_id])
 
     if (!image) return <p>Loading</p>
