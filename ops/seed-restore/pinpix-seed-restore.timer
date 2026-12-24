@@ -1,0 +1,16 @@
+[Unit]
+Description=Run pinpix-seed-restore.service every six hours
+
+[Timer]
+# Six hours: the longest anything an attacker stores can stay in the demo. This interval is a
+# security parameter, not housekeeping.
+OnCalendar=03,09,15,21:00:00
+# If the host was off at the scheduled time, restore once on the next boot rather than waiting for
+# the next slot.
+Persistent=true
+# So the stacks on this tailnet do not all restore on the same second. The recipe restores at
+# 00/06/12/18; this one is offset three hours so the host never runs both at once.
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

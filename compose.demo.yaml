@@ -1,0 +1,154 @@
+# The PinPix demo backend: API and Postgres on the homelab, in a Compose project of their own,
+# reached from the AWS proxy over the tailnet. Mirrors recipe_site/compose.demo.yaml (the pattern
+# source; see its header comments for the reasoning behind each shape) with two deliberate
+# divergences:
+#
+#   1. Single DB role. The recipe splits owner/app roles; this app's Flask tooling runs migrations,
+#      seeds and runtime as one role, and the six-hourly truncate+reseed needs owner rights anyway.
+#      POSTGRES_USER below is that one role.
+#   2. Healthcheck hits /api/docs: the app has no /api/health, and /api/docs answers 200
+#      unauthenticated.
+#
+#   docker compose -f compose.demo.yaml --env-file .env.pinpix-demo up -d
+#
+# Nothing here builds. Until CI publishes to GHCR, build the tag on the host
+# (docker build -t pinpix:local .) and set PINPIX_IMAGE to it.
+#
+# Deliberately no `ports:` key anywhere: the API answers on the Tailscale sidecar's tailnet address
+# and nothing else. The tailnet grant in recipe_site/ops/tailnet/policy.hujson decides who may
+# reach it, and it names tag:proxy alone, on port 8000.
+
+name: pinpix-demo
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env.pinpix-demo}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env.pinpix-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.pinpix-demo}
+    volumes:
+      - database:/var/lib/postgresql/data
+    # Container limits plus the loopback volume cap replace cloud budget alarms on hardware where
+    # exhaustion means a full disk rather than a bill. The volume cap is host state; see the
+    # `database` volume at the bottom and ops/demo-volume/install-volume-cap.sh.
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    image: ${PINPIX_IMAGE:?set PINPIX_IMAGE in .env.pinpix-demo to the image tag you mean to run}
+    command: ['flask', 'db', 'upgrade']
+    environment:
+      FLASK_APP: app
+      FLASK_ENV: production
+      SCHEMA: ${SCHEMA:?set SCHEMA in .env.pinpix-demo}
+      # SECRET_KEY because app/config.py requires it loudly at import, migrations included.
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env.pinpix-demo}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  # The demo's own Tailscale node. Kernel networking rather than userspace, because the API shares
+  # this container's network namespace and a userspace tailnet address is not an interface anything
+  # can bind to. TS_ACCEPT_DNS off so resolv.conf keeps resolving `db` through Docker's embedded
+  # resolver. See the recipe compose for the longer reasoning on each knob.
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: pinpix-demo
+    environment:
+      # Needed at first enrolment only, and readable by `docker inspect` while set, so scrub it
+      # from .env.pinpix-demo once the node is up. Re-enrolling after a volume loss means minting
+      # a fresh tag:pinpix-demo key in the admin console and setting this once more.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_EXTRA_ARGS: --advertise-tags=tag:pinpix-demo
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: 'false'
+      TS_ACCEPT_DNS: 'false'
+      # Ubuntu's iptables is the nftables backend; the container defaults to legacy, which fails
+      # to create Tailscale's chains quietly. Naming the mode keeps that failure from happening.
+      TS_DEBUG_FIREWALL_MODE: nftables
+    volumes:
+      - tailscale:/var/lib/tailscale
+    devices:
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
+  api:
+    image: ${PINPIX_IMAGE}
+    # Shares the sidecar's network namespace: the API answers on the tailnet address and nothing
+    # else. gunicorn binds 0.0.0.0:8000 (Dockerfile CMD), which inside this namespace is the
+    # tailnet interface plus loopback for the healthcheck.
+    network_mode: service:tailscale
+    environment:
+      FLASK_APP: app
+      FLASK_ENV: production
+      SCHEMA: ${SCHEMA}
+      SECRET_KEY: ${SECRET_KEY}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_KEY: ${S3_KEY}
+      S3_SECRET: ${S3_SECRET}
+    mem_limit: 512m
+    cpus: 1.0
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      tailscale:
+        condition: service_started
+    healthcheck:
+      # busybox wget from the alpine base; exits nonzero on any non-2xx. /api/docs is the app's
+      # only unauthenticated always-200 route.
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8000/api/docs']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  # The scheduled restore, run by a systemd timer rather than by Compose:
+  #
+  #   docker compose -f compose.demo.yaml --env-file .env.pinpix-demo run --rm seed
+  #
+  # Behind a profile so `up` never starts it. `flask seed all` with FLASK_ENV=production truncates
+  # and reseeds, so it clears whatever an attacker stored as well as whatever a visitor
+  # accumulated: a security control, not housekeeping. Six-hour schedule in ops/seed-restore/.
+  seed:
+    image: ${PINPIX_IMAGE}
+    command: ['flask', 'seed', 'all']
+    profiles: ['seed']
+    environment:
+      FLASK_APP: app
+      FLASK_ENV: production
+      SCHEMA: ${SCHEMA}
+      SECRET_KEY: ${SECRET_KEY}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+volumes:
+  # The size cap Compose cannot express: this path sits inside a fixed-size loopback ext4 image
+  # mounted by /etc/fstab before docker.service. ops/demo-volume/install-volume-cap.sh builds the
+  # image, the mount and this volume; run it once per host before `up` can create the volume. If
+  # the mount is absent the bind source is missing and the db container refuses to start, which is
+  # the loud version of that failure.
+  database:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/pinpix-demo/pgdata/data
+  tailscale:
