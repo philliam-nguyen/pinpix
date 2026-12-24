@@ -109,8 +109,12 @@ services:
         condition: service_started
     healthcheck:
       # busybox wget from the alpine base; exits nonzero on any non-2xx. /api/docs is the app's
-      # only unauthenticated always-200 route.
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8000/api/docs']
+      # only unauthenticated always-200 route. The X-Forwarded-Proto header matters: in production
+      # mode the app redirects any request it believes is plain http, wget follows that redirect
+      # into a TLS handshake against the plain gunicorn socket, and the wedged connection holds a
+      # sync worker until gunicorn's 30s timeout kills it - two probes take the whole API down.
+      # nginx sends this header on every real request; the probe claims the same.
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', '--header', 'X-Forwarded-Proto: https', 'http://127.0.0.1:8000/api/docs']
       interval: 10s
       timeout: 5s
       retries: 6
