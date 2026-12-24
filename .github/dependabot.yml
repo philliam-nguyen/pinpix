@@ -1,0 +1,35 @@
+# Weekly dependency PRs, gated by ci.yml's smoke checks (there is no test suite). Minor/patch
+# updates are grouped to cut PR noise; majors arrive alone and get a human decision.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: npm
+    directory: /react-vite
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # A redux major means migrating to Redux Toolkit, which is a rewrite and not an upgrade.
+      - dependency-name: redux
+        update-types: [version-update:semver-major]
+      - dependency-name: react-redux
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
