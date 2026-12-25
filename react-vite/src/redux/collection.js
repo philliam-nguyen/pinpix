@@ -1,4 +1,5 @@
 import { deleteImage } from "./image"
+import { csrfFetch } from "./csrfFetch"
 
 const GET_COLLECTIONS = `collection/getCollections`
 const GET_COLLECTION = `collection/getCollection`
@@ -96,11 +97,8 @@ export const thunkGetCollectionDetails = (title) => async (dispatch) => {
 
 export const thunkCreateCollection = (payload) => async (dispatch) => {
     try {
-        const response = await fetch("/api/collections/create", {
+        const response = await csrfFetch("/api/collections/create", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
             body: JSON.stringify(payload),
           });
 
@@ -120,11 +118,8 @@ export const thunkCreateCollection = (payload) => async (dispatch) => {
 }
 
 export const thunkUpdateCollectionDetails = (id, payload) => async (dispatch) => {
-    const response = await fetch(`/api/collections/boards/${id}`, {
+    const response = await csrfFetch(`/api/collections/boards/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json"
-        },
         body: JSON.stringify(payload)
       });
       if (response.ok) {
@@ -138,7 +133,7 @@ export const thunkUpdateCollectionDetails = (id, payload) => async (dispatch) =>
 }
 
 export const removeCollection = (id) => async (dispatch) => {
-    const response = await fetch(`/api/collections/boards/${id}`, {
+    const response = await csrfFetch(`/api/collections/boards/${id}`, {
       method: "DELETE",
     })
 
@@ -151,12 +146,9 @@ export const removeCollection = (id) => async (dispatch) => {
 
   // * Collection Add Image
 export const thunkAddImageToCollection = (id, imageId) => async () => {
-    const response = await fetch(`/api/collections/boards/${id}/images`, {
+    const response = await csrfFetch(`/api/collections/boards/${id}/images`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({imageId})
+        body: JSON.stringify({imageId: imageId})
       });
     if (response.ok) {
         return true
@@ -167,11 +159,8 @@ export const thunkAddImageToCollection = (id, imageId) => async () => {
 
  // * Collection Remove Image
 export const thunkRemoveImageFromCollection = (id, imageId) => async (dispatch) => {
-    const response = await fetch(`/api/collections/boards/${id}/images`, {
-        method: "Delete",
-        headers: {
-          "Content-Type": "application/json"
-        },
+    const response = await csrfFetch(`/api/collections/boards/${id}/images`, {
+        method: "DELETE",
         body: JSON.stringify({imageId})
       });
     if (response.ok) {

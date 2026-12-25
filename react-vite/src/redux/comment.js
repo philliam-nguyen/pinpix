@@ -1,3 +1,4 @@
+import { csrfFetch } from "./csrfFetch"
 const GET_COMMENTS = `comment/getComments`
 const ADD_COMMENT = `comment/addComment`
 const UPDATE_COMMENT = `comment/updateComment`
@@ -39,7 +40,7 @@ export const thunkGetImageComments = (id) => async(dispatch) => {
 
 export const thunkAddComment = (id, data) => async(dispatch) => {
     try {
-        const response = await fetch(`/api/comments/image/${id}`, {
+        const response = await csrfFetch(`/api/comments/image/${id}`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -59,7 +60,7 @@ export const thunkAddComment = (id, data) => async(dispatch) => {
 
 export const thunkUpdateComment = (commentId, data) => async(dispatch) => {
     try {
-        const response = await fetch(`/api/comments/comment/${commentId}`, {
+        const response = await csrfFetch(`/api/comments/comment/${commentId}`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
@@ -79,7 +80,7 @@ export const thunkUpdateComment = (commentId, data) => async(dispatch) => {
 
 export const thunkDeleteComment = (commentId) => async(dispatch) => {
     try {
-        const response = await fetch(`/api/comments/comment/${commentId}`, {
+        const response = await csrfFetch(`/api/comments/comment/${commentId}`, {
             method: "DELETE",
             headers: {
                 "Content-Type": "application/json"

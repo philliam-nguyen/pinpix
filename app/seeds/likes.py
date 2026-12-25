@@ -53,7 +53,7 @@ def seed_image_likes():
 
 def undo_image_likes():
     if environment == "production":
-        db.session.execute(f"TRUNCATE table {SCHEMA}.image_likes RESTART IDENTITY CASCADE;")
+        db.session.execute(text(f"TRUNCATE table {SCHEMA}.image_likes RESTART IDENTITY CASCADE;"))
     else:
         db.session.execute(text("DELETE FROM image_likes"))
 

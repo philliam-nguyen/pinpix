@@ -1,3 +1,5 @@
+import { csrfFetch } from './csrfFetch';
+
 const SET_USER = 'session/setUser';
 const REMOVE_USER = 'session/removeUser';
 
@@ -22,13 +24,9 @@ export const thunkAuthenticate = () => async (dispatch) => {
 	}
 };
 
-export const thunkLogin = (credentials, csrfToken) => async dispatch => {
-  const response = await fetch("/api/auth/login", {
+export const thunkLogin = (credentials) => async dispatch => {
+  const response = await csrfFetch("/api/auth/login", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      'X-CSRFToken': csrfToken
-     },
     body: JSON.stringify(credentials)
   });
 
@@ -43,13 +41,9 @@ export const thunkLogin = (credentials, csrfToken) => async dispatch => {
   }
 };
 
-export const thunkSignup = (user, csrfToken) => async (dispatch) => {
-  const response = await fetch("/api/auth/signup", {
+export const thunkSignup = (user) => async (dispatch) => {
+  const response = await csrfFetch("/api/auth/signup", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      'X-CSRFToken': csrfToken
-     },
     body: JSON.stringify(user)
   });
 
@@ -65,7 +59,7 @@ export const thunkSignup = (user, csrfToken) => async (dispatch) => {
 };
 
 export const thunkLogout = () => async (dispatch) => {
-  await fetch("/api/auth/logout");
+  await csrfFetch("/api/auth/logout", { method: "POST" });
   dispatch(removeUser());
 };
 

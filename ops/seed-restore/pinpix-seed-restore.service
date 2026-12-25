@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore the PinPix demo's seed, clearing whatever accumulated since the last run
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Adjust to wherever the checkout actually lives on the host.
+WorkingDirectory=/opt/pinpix
+# Through bash explicitly: a checkout without the executable bit would otherwise make an installed
+# unit a silent no-op.
+ExecStart=/bin/bash /opt/pinpix/ops/seed-restore/restore.sh

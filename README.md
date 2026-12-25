@@ -1,85 +1,111 @@
 # PinPix
 
-PinPix is a web application inspired by Pinterest, designed to allow users to discover, save, and share creative ideas.
+PinPix is a Pinterest-style image board app. Users upload images, view pin
+details, and organize pins into collections (boards).
 
-## Key Features
+- Live demo: https://pinpix.phillip-nguyen.dev
+- Repository: https://github.com/philliam-nguyen/pinpix
 
-- **User Authentication**: Secure login and signup functionality.
-- **Pin Creation**: Users can create and upload their own pins with images and descriptions.
-- **Boards**: Users can organize their pins into different boards for easy access.
+## Stack
 
-## Technologies Used
+- Backend: Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login,
+  Flask-WTF. Code lives in `app/`.
+- Frontend: React, Redux, React Router, built with Vite. Code lives in
+  `react-vite/`.
+- Database: SQLite for local development, PostgreSQL in production.
+- Image storage: AWS S3 (via boto3).
 
-- **Frontend**:
-  - JavaScript
-  - React
-  - Redux
-  - HTML5
-  - CSS
-- **Backend**:
-  - Python
-  - Flask
-  - SQLAlchemy
-  - Alembic
-- **Database**: SQL
+## Local setup
 
-## Installation
+### Prerequisites
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/philliam-fancyson/PinPix.git
-   cd PinPix
-   ```
+- Python 3.9 and pipenv
+- Node.js and npm
+- An AWS S3 bucket and access keys if you want image uploads to work
 
-2. **Install dependencies**:
-   ```bash
-   # For the backend
-   pip install -r requirements.txt
+### 1. Clone
 
-   # For the frontend
-   cd client
-   npm install
-   ```
+```bash
+git clone https://github.com/philliam-nguyen/pinpix.git
+cd pinpix
+```
 
-3. **Set up the database**:
-   ```bash
-   pipenv shell
-   ```
+### 2. Backend dependencies
 
-   ```bash
-   flask db upgrade
-   ```
+```bash
+pipenv install
+```
 
-   ```bash
-   flask seed all
-   ```
+This installs the packages pinned in `Pipfile` / `Pipfile.lock`.
 
-5. **Run the application**:
-   ```bash
-   pipenv shell
-   ```
+### 3. Environment variables
 
-   ```bash
-   # Start the backend server
-   flask run
-   
-   # Start the frontend development server
-   cd react-vite
-   npm start
-   ```
+Copy `.env.example` to `.env` and fill in the values:
 
-## Usage
+```bash
+cp .env.example .env
+```
 
-1. **Sign up or log in** to start creating and organizing your pins.
-2. **Create boards** to categorize your pins.
-3. **Add new pins** by uploading images and providing descriptions.
-4. **Search and browse** to discover new ideas and inspirations.
+| Variable       | Purpose                                                   |
+| -------------- | --------------------------------------------------------- |
+| `SECRET_KEY`   | Flask secret key. Use your own random value.              |
+| `DATABASE_URL` | `sqlite:///dev.db` for local development.                 |
+| `SCHEMA`       | Schema name, used only in production (PostgreSQL).        |
+| `S3_BUCKET`    | S3 bucket name for uploaded images.                       |
+| `S3_KEY`       | AWS access key ID.                                        |
+| `S3_SECRET`    | AWS secret access key.                                    |
 
-## Contributing
+The S3 variables are not in `.env.example`; add them yourself. `.flaskenv`
+already sets `FLASK_APP=app`, `FLASK_DEBUG=true`, and `FLASK_RUN_PORT=8000`.
 
-If you'd like to contribute to PinPix, please fork the repository and use a feature branch. Pull requests are warmly welcome.
+With `DATABASE_URL=sqlite:///dev.db`, Flask-SQLAlchemy creates the database at
+`instance/dev.db`. The `instance/` folder is gitignored.
 
-## License
+### 4. Database migrations and seed data
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+```bash
+pipenv shell
+flask db upgrade
+flask seed all
+```
 
+To clear seed data, run `flask seed undo`.
+
+### 5. Run the backend
+
+```bash
+flask run
+```
+
+The API runs at http://127.0.0.1:8000.
+
+### 6. Run the frontend
+
+In a second terminal:
+
+```bash
+cd react-vite
+npm install
+npm run dev
+```
+
+The Vite dev server proxies `/api` requests to the Flask server on port 8000.
+
+### Production build
+
+```bash
+cd react-vite
+npm run build
+```
+
+This writes the bundle to `react-vite/dist`, which Flask serves as its static
+folder. `dist` is gitignored and is not committed.
+
+## Project layout
+
+```
+app/            Flask app: API routes, models, forms, seeds
+migrations/     Alembic migration scripts
+react-vite/     React frontend
+Dockerfile      Container build for deployment
+```

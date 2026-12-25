@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint
 from flask_wtf.csrf import generate_csrf
 from app.models import User, db
 from app.forms import LoginForm
@@ -24,10 +24,6 @@ def login():
     Logs a user in
     """
     form = LoginForm()
-    # Get the csrf_token from the request cookie and put it into the
-    # form manually to validate_on_submit can be used
-    form['csrf_token'].data = request.cookies['csrf_token']
-    print(form.validate_on_submit())
     if form.validate_on_submit():
         # Add the user to the session, we are logged in!
         user = User.query.filter(User.email == form.data['email']).first()
@@ -36,7 +32,7 @@ def login():
     return form.errors, 401
 
 
-@auth_routes.route('/logout')
+@auth_routes.route('/logout', methods=['POST'])
 def logout():
     """
     Logs a user out
@@ -45,21 +41,28 @@ def logout():
     return {'message': 'User logged out'}
 
 
+@auth_routes.route('/csrf-token')
+def get_csrf_token():
+    """
+    Exposes the CSRF token so the frontend can send it in the
+    X-CSRFToken header on mutating requests.
+    """
+    return {'csrf_token': generate_csrf()}
+
+
 @auth_routes.route('/signup', methods=['POST'])
 def sign_up():
     """
     Creates a new user and logs them in
     """
     form = SignUpForm()
-    form['csrf_token'].data = request.cookies['csrf_token']
-    (print(form.data))
     if form.validate_on_submit():
         user = User(
             username=form.data['username'],
+            first_name=form.data['first_name'],
+            last_name=form.data['last_name'],
             email=form.data['email'],
             password=form.data['password'],
-            first_name=form.data['first_name'],
-            last_name=form.data['last_name']
         )
         db.session.add(user)
         db.session.commit()
@@ -74,14 +77,6 @@ def unauthorized():
     Returns unauthorized JSON when flask-login authentication fails
     """
     return {'errors': {'message': 'Unauthorized'}}, 401
-
-@auth_routes.route('/csrf-token', methods=['GET'])
-def get_csrf_token():
-    """
-    Exposes the CSRF token.
-    """
-    token = generate_csrf()
-    return jsonify({'csrf_token': token})
 
 @auth_routes.route('/error-test/test')
 def error_test():

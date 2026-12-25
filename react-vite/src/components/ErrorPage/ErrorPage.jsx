@@ -8,7 +8,7 @@ export default function ErrorPage() {
                 Oops!
             </h1>
             <h2>This isn&apos;t supposed to happen</h2>
-            <p>If you&apos;re seeing this, then there's probably a server error happening on my hosting site. Let me know that you're seeing this at philliam.nguyen@gmail.com!</p>
+            <p>If you&apos;re seeing this, then there&apos;s probably a server error happening on my hosting site. Let me know that you&apos;re seeing this at philliam.nguyen@gmail.com!</p>
         </div>
     )
 }

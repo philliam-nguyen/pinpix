@@ -1,7 +1,10 @@
 .env
+.env.pinpix-demo
 __pycache__/
 *.py[cod]
 .venv
 .DS_Store
 .vscode/
 /archive
+.scratch/
+instance/

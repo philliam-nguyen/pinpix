@@ -1,7 +1,14 @@
-instance/*
-instance
-node_modules
+# Runtime-only API image: no frontend, no VCS, no local state, no secrets
+.git/
+.scratch/
+react-vite/
+instance/
+__pycache__/
+**/__pycache__/
 .env
 .venv
+node_modules
 dev.db
 .gitignore
+.dockerignore
+Dockerfile

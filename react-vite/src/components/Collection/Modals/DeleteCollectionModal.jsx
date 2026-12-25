@@ -32,10 +32,17 @@ export default function DeleteCollectionModals(  {collection} ) {
     const closeMenu = () => setShowMenu(false);
     // * Modal Components End
 
-    const onClick = () => {
-        return dispatch(removeCollection(collection.id))
-            .then(navigate(`/boards/${sessionUser.username}`))
-            .then(closeModal)
+    const onClick = async () => {
+        // Wait for the delete to commit (the reducer prunes the boards list)
+        // before closing and redirecting, so the list renders without the
+        // deleted board
+        try {
+            await dispatch(removeCollection(collection.id))
+            closeModal()
+            navigate(`/boards/${sessionUser.username}`)
+        } catch {
+            closeModal()
+        }
     }
 
     return (

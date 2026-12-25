@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 from flask_login import login_required
-from app.models import User
+from app.models import db, User
 
 user_routes = Blueprint('users', __name__)
 
@@ -21,7 +21,7 @@ def user(id):
     """
     Query for a user by id and returns that user in a dictionary
     """
-    user = User.query.get(id)
+    user = db.session.get(User, id)
     return user.to_dict()
 
 @user_routes.route('/username/<string:username>')
@@ -30,7 +30,5 @@ def username(username):
     """
     Query for a user by username and returns that user in a dictionary
     """
-    print(username)
     user = User.query.filter(User.username == username).first()
-    print(user)
     return user.to_dict() if user else {"error": "User not found"}

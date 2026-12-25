@@ -8,6 +8,10 @@ from sqlalchemy import insert, delete
 import json
 
 # * ------------------------------------------- User Utility Functions -------------------------------------------
+class CollectionNotFoundError(Exception):
+    """Raised when a collection title lookup finds nothing (routes map it to 404)."""
+    pass
+
 class UserUtils:
     """Get the current user's id """
     @staticmethod
@@ -43,7 +47,7 @@ class ImageUtils:
 
     @staticmethod
     def get_one_image(imageId):
-        one_image = Image.query.get(imageId)
+        one_image = db.session.get(Image, imageId)
         likes = ImageUtils.get_image_likes(imageId)
         return ImageUtils.parse_data(one_image, likes)
 
@@ -80,7 +84,7 @@ class ImageUtils:
     @staticmethod
     def update_image(id, details):
         """Updates an existing image by id"""
-        image = Image.query.get(id)
+        image = db.session.get(Image, id)
 
         current_user_id = UserUtils.get_current_user()["id"]
         if not (current_user_id == image.user_id):
@@ -101,7 +105,7 @@ class ImageUtils:
     @staticmethod
     def delete_one_image(id):
         """Delete record of image"""
-        image = Image.query.get(id)
+        image = db.session.get(Image, id)
 
         if UserUtils.get_current_user()["id"] == image.user_id:
             db.session.delete(image)
@@ -190,14 +194,14 @@ class ImageUtils:
             )
             db.session.add(tag)
             db.session.commit()
-        image = Image.query.get(image_id)
+        image = db.session.get(Image, image_id)
         image.tag_id = tag.id
         db.session.commit()
         return True
 
     @staticmethod
     def remove_tag(image_id, data):
-        image = Image.query.get(image_id)
+        image = db.session.get(Image, image_id)
         tag = Tag.query.filter(Tag.title == data['title'])
         if not tag:
             return {'error' : "Tag does not exist"}, 500
@@ -229,7 +233,7 @@ class CollectionUtils:
 
     @staticmethod
     def get_collection_details(id):
-        collection_info = Collection.query.get(id)
+        collection_info = db.session.get(Collection, id)
         return CollectionUtils.parse_data(collection_info)
 
     @staticmethod
@@ -246,7 +250,7 @@ class CollectionUtils:
     def get_collection_id_from_title(title):
         return_collection = Collection.query.filter(Collection.title.ilike(title)).first()
         if return_collection is None:
-            raise Exception("Could not find collection")
+            raise CollectionNotFoundError("Could not find collection")
         return return_collection.id
 
     @staticmethod
@@ -286,7 +290,7 @@ class CollectionUtils:
     @staticmethod
     def update_collection(id, details):
         """Update an existing collection info"""
-        collection = Collection.query.get(id)
+        collection = db.session.get(Collection, id)
         current_user_id = UserUtils.get_current_user()["id"]
         if not (current_user_id == collection.user_id):
             return 403
@@ -306,7 +310,7 @@ class CollectionUtils:
     @staticmethod
     def delete_collection(id):
         """Delete Collection record"""
-        collection = Collection.query.get(id)
+        collection = db.session.get(Collection, id)
         if UserUtils.get_current_user()["id"] == collection.user_id:
             db.session.delete(collection)
             db.session.commit()
@@ -367,14 +371,14 @@ class CollectionUtils:
             )
             db.session.add(tag)
             db.session.commit()
-        collection = Collection.query.get(collection_id)
+        collection = db.session.get(Collection, collection_id)
         collection.tag_id = tag.id
         db.session.commit()
         return True
 
     @staticmethod
     def remove_tag(collection_id, data):
-        collection = Collection.query.get(collection_id)
+        collection = db.session.get(Collection, collection_id)
         tag = Tag.query.filter(Tag.title == data['title'])
         if not tag:
             return {'error' : "Tag does not exist"}, 500
@@ -407,9 +411,6 @@ class CommentUtils:
     def get_image_comments(image_id):
         """Query for all comments by image id"""
         comments = Comment.query.options(joinedload(Comment.user_comments)).filter_by(image_id=image_id).order_by(Comment.id.desc()).all()
-        for comment in comments:
-            print(comment.user_comments)
-        print(str(comments))
         return list(map(lambda x: CommentUtils.parse_data(x), comments))
 
     @staticmethod
@@ -431,7 +432,7 @@ class CommentUtils:
     @staticmethod
     def update_comment(comment_id, data):
         """Update an existing comment"""
-        comment = Comment.query.get(comment_id)
+        comment = db.session.get(Comment, comment_id)
         current_user_id = UserUtils.get_current_user()["id"]
         if not (current_user_id == comment.user_id):
             return 403
@@ -448,7 +449,7 @@ class CommentUtils:
     @staticmethod
     def delete_comment(comment_id):
         """Delete a comment"""
-        comment = Comment.query.get(comment_id)
+        comment = db.session.get(Comment, comment_id)
         try:
             if UserUtils.get_current_user()["id"] == comment.user_id:
                 db.session.delete(comment)

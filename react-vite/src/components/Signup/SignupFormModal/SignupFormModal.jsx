@@ -17,20 +17,10 @@ function SignupFormModal() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [hasSubmitted, setHasSubmitted] = useState(false)
-  const [csrfToken, setCsrfToken] = useState('');
   const { closeModal } = useModal();
 
   if (sessionUser) closeModal();
 
-  useEffect(() => {
-    const fetchCsrfToken = async () => {
-        const response = await fetch('/api/auth/csrf-token');
-        const data = await response.json();
-        setCsrfToken(data.csrf_token);
-    };
-
-    fetchCsrfToken();
-}, []);
 
   useEffect(() => {
     const errors = {};
@@ -74,8 +64,7 @@ function SignupFormModal() {
         last_name: lastName,
         username,
         password,
-      },
-      csrfToken
+      }
     )
     );
 
