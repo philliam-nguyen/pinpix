@@ -1,4 +1,4 @@
-FROM python:3.13-alpine
+FROM python:3.15-alpine
 
 # psycopg2 builds from source and needs libpq headers plus a C toolchain
 RUN apk add --no-cache postgresql-dev gcc musl-dev
