@@ -79,6 +79,8 @@ def react_root(path):
     react builds in the production environment for favicon
     or index.html requests
     """
+    if path.startswith('api/'):
+        return {'errors': {'message': 'Not Found'}}, 404
     if path == 'favicon.ico':
         return app.send_from_directory('public', 'favicon.ico')
     return app.send_static_file('index.html')
@@ -86,4 +88,11 @@ def react_root(path):
 
 @app.errorhandler(404)
 def not_found(e):
-    return app.send_static_file('index.html')
+    # API clients get JSON. Everything else gets the React app when this
+    # server has a build to serve (the demo API container does not).
+    if request.path.startswith('/api/'):
+        return {'errors': {'message': 'Not Found'}}, 404
+    index = os.path.join(app.static_folder, 'index.html')
+    if os.path.exists(index):
+        return app.send_static_file('index.html')
+    return {'errors': {'message': 'Not Found'}}, 404

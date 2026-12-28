@@ -12,7 +12,7 @@ def users():
     Query for all users and returns them in a list of user dictionaries
     """
     users = User.query.all()
-    return {'users': [user.to_dict() for user in users]}
+    return {'users': [user.to_public_dict() for user in users]}
 
 
 @user_routes.route('/<int:id>')
@@ -22,7 +22,9 @@ def user(id):
     Query for a user by id and returns that user in a dictionary
     """
     user = db.session.get(User, id)
-    return user.to_dict()
+    if not user:
+        return {"error": "User not found"}, 404
+    return user.to_public_dict()
 
 @user_routes.route('/username/<string:username>')
 @login_required
@@ -31,4 +33,6 @@ def username(username):
     Query for a user by username and returns that user in a dictionary
     """
     user = User.query.filter(User.username == username).first()
-    return user.to_dict() if user else {"error": "User not found"}
+    if not user:
+        return {"error": "User not found"}, 404
+    return user.to_public_dict()

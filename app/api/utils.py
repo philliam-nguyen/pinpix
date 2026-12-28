@@ -48,6 +48,8 @@ class ImageUtils:
     @staticmethod
     def get_one_image(imageId):
         one_image = db.session.get(Image, imageId)
+        if not one_image:
+            return None
         likes = ImageUtils.get_image_likes(imageId)
         return ImageUtils.parse_data(one_image, likes)
 
@@ -123,7 +125,7 @@ class ImageUtils:
             like_obj = {
                     'like_count': like_count
                 }
-            if UserUtils.get_current_user():
+            if current_user.is_authenticated:
                 user_like = ImageLike.query.filter(ImageLike.user_id == UserUtils.get_current_user()["id"], ImageLike.image_id == image_id).first()
                 if user_like:
                     like_obj['user_liked'] = True
@@ -402,7 +404,7 @@ class CommentUtils:
                 "user_id": comment_obj.user_id,
                 "image_id": comment_obj.image_id,
                 "text": comment_obj.text,
-                "user": comment_obj.user_comments.to_dict()
+                "user": comment_obj.user_comments.to_public_dict()
             }
         except:
             raise Exception("Invalid Comment Object from query")

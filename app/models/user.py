@@ -47,3 +47,13 @@ class User(db.Model, UserMixin):
             'last_name': self.last_name,
             'avatar': self.avatar
         }
+
+    def to_public_dict(self):
+        # What other users (and logged-out visitors) may see: no email.
+        return {
+            'id': self.id,
+            'username': self.username,
+            'first_name': self.first_name,
+            'last_name': self.last_name,
+            'avatar': self.avatar
+        }

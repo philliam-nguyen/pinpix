@@ -12,7 +12,10 @@ def get_all_images():
 
 @image_routes.route("/<int:id>", methods=["GET"])
 def get_one_image(id):
-    return jsonify(ImageUtils.get_one_image(id))
+    image = ImageUtils.get_one_image(id)
+    if image is None:
+        return jsonify({"message": "Image not found"}), 404
+    return jsonify(image)
 
 @image_routes.route("/user-uploaded", methods=["GET"])
 def get_user_images():
