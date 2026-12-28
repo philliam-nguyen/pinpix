@@ -7,8 +7,6 @@ export const csrfFetch = async (url, options = {}) => {
   options.headers = options.headers || {};
 
   if (options.method.toUpperCase() !== "GET") {
-    // Only set a JSON Content-Type for string bodies. FormData bodies are
-    // left alone so the browser sets the multipart boundary itself.
     if (typeof options.body === "string" && !options.headers["Content-Type"]) {
       options.headers["Content-Type"] = "application/json";
     }
